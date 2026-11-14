@@ -68,13 +68,50 @@
 
     const data = await response.json();
 
-    resultado.innerHTML = `
-      <h3>Resultado</h3>
-      <p>Total filas: ${data.total_filas}</p>
-      <p>Insertadas: ${data.filas_insertadas}</p>
-      <p>Errores: ${data.filas_con_error}</p>
+    let html = `
+    <h3>Resultado de la carga</h3>
+
+    <table border="1" cellpadding="5" cellspacing="0">
+        <tr>
+            <th>Total filas</th>
+            <th>Insertadas</th>
+            <th>Con error</th>
+        </tr>
+        <tr>
+            <td>${data.total_filas}</td>
+            <td>${data.filas_insertadas}</td>
+            <td>${data.filas_con_error}</td>
+        </tr>
+    </table>
     `;
-  });
+
+    if (data.errores && data.errores.length > 0) {
+
+        html += `
+            <br>
+            <h4>Detalle de errores</h4>
+
+            <table border="1" cellpadding="5" cellspacing="0">
+                <tr>
+                    <th>Fila Excel</th>
+                    <th>Motivo</th>
+                </tr>
+        `;
+
+        data.errores.forEach(error => {
+            html += `
+                <tr>
+                    <td>${error.fila}</td>
+                    <td>${error.motivo}</td>
+                </tr>
+            `;
+        });
+
+        html += "</table>";
+    }
+
+    resultado.innerHTML = html;
+});
 </script>
 
 

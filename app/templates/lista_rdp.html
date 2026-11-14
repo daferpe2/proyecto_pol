@@ -61,6 +61,7 @@
             </form>
 
             {# --- BOTÓN ELIMINAR (solo SUPER_ADMIN) --- #}
+
             <form action="/tabla-poligraf/borrar_poli/{{ r.id }}" method="post"
                   onsubmit="return confirm('¿Desea eliminar este registro?');">
                 <button class="btn btn-delete">Eliminar</button>
@@ -91,4 +92,17 @@
 
 </div>
 
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const error = {{ error | default(None) | tojson }};
+
+    console.log(error);
+
+    if (error === "auditoria") {
+        alert(" No se puede borrar, tiene auditorías en proceso");
+    }
+
+});
+</script>
 {% endblock %}

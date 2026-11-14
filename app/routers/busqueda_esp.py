@@ -57,20 +57,31 @@ async def ejecutar_busqueda(
 
     check_roles(user=user)
 
-    resultados_rdp = await busqueda_rdp(db=db,texto_busqueda=texto_busqueda)
-    resultados_esp = await busqueda_esp(db=db,texto_busqueda=texto_busqueda)
+    resultados_rdp = await busqueda_rdp(
+        db=db,
+        texto_busqueda=texto_busqueda
+    )
+    resultados_esp = await busqueda_esp(
+        db=db,
+        texto_busqueda=texto_busqueda
+    )
+
+    mensaje = None
+
+    if not resultados_rdp and not resultados_esp:
+        mensaje = "No se encontraron resultados"
 
     return templates.TemplateResponse(
         "buscador_resultados.html",
         {
-            "user":user,
+            "user": user,
             "request": request,
             "resultados_esp": resultados_esp,
             "resultados_rdp": resultados_rdp,
-            "texto_busqueda": texto_busqueda
+            "texto_busqueda": texto_busqueda,
+            "mensaje": mensaje
         }
     )
-
 
 @router.post("/generar-informe-depec")
 async def generar_informe_depec(

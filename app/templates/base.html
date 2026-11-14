@@ -88,8 +88,14 @@
             <a href="/carga/upload-form"><i>🆙</i></a>
             <a href="/carga/upload-form"><span class="menu-text">Cargar Información</span></a>
         </div> 
+        {% endif %}
 
-
+        {% if user.rol in ["COORDINADOR"] %}
+        <div class="menu-item {% if active_page == 'media' %}active{% endif %}">
+            <a href="/resultados-poligraficos/buscar"><i>🔎</i></a>
+            <a href="/resultados-poligraficos/buscar"><span class="menu-text">Buscar</span></a>
+            
+        </div>
         {% endif %}
 
 

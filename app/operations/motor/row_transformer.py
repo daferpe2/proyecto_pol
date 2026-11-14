@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime,date
 
 class RowTransformer:
     def _to_bool(self, value):
@@ -8,16 +8,32 @@ class RowTransformer:
         return value in ["SI", "TRUE", "1"]
 
     def _to_date(self, value):
-        from datetime import datetime
         if not value:
             return None
 
-        formatos = ["%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y"]
+        # Excel devuelve datetime.datetime
+        if isinstance(value, datetime):
+            return value.date()
+
+        # Ya viene como date
+        if isinstance(value, date):
+            return value
+
+        formatos = [
+            "%Y-%m-%d",
+            "%d/%m/%Y",
+            "%d-%m-%Y"
+        ]
+
         for fmt in formatos:
             try:
-                return datetime.strptime(value, fmt).date()
-            except:
+                return datetime.strptime(
+                    str(value),
+                    fmt
+                ).date()
+            except ValueError:
                 pass
+
         return None
 
     def _convert_types(self, row, schema):

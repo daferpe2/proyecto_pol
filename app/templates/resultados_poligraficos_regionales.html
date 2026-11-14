@@ -93,4 +93,19 @@
 
 <script src="/app/static/js/rdp_paginacion.js"></script>
 
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const error = {{ error | default(None) | tojson }};
+
+    console.log(error);
+
+    if (error === "auditoria") {
+        alert(" No se puede borrar, tiene auditorías en proceso");
+    }
+
+});
+</script>
+
 {% endblock %}

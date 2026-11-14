@@ -21,7 +21,9 @@ from fastapi.templating import Jinja2Templates
 from app.operations.autentiacion_funciones import get_current_user_id
 from app.operations.buscador_rdp_csv import procesar_excel_job
 from app.operations.checkroles import check_roles, require_role
-from app.operations.crudAuditoria import create_registro_auditoria
+from app.operations.crudAuditoria import (create_registro_auditoria,
+                                          puede_eliminar_rdp,
+                                          tiene_auditorias)
 from app.operations.crudPoligraf import (
     create_registro,
     delete_registro,
@@ -123,6 +125,7 @@ async def pagina_rdp(
     check_roles(user)
     if q:
         registros = await get_registros_busqueda(q, session, limit, offset)
+
     else:
         registros = await get_registros(session, limit, offset)
 
@@ -134,7 +137,8 @@ async def pagina_rdp(
             "limit": limit,
             "offset": offset,
             "q": q,
-            "registros":registros
+            "registros":registros,
+
         }
     )
 
@@ -205,6 +209,8 @@ async def listar_rdp(
     request: Request,
     session: SessionDep,
     q: str | None = None,
+    error: str | None = None,
+    success: str | None = None,
     limit: int = 5,
     offset: int = 0,
     user: UserTable = Depends(get_current_user_id)
@@ -217,7 +223,8 @@ async def listar_rdp(
     else:
         registros = await get_registros(session, limit, offset)
 
-    # 2. Filtrar por región según el rol
+    # 2. Filtrar si tiene auditoria
+
 
     # 3. Renderizar plantilla
     return templates.TemplateResponse(
@@ -228,11 +235,11 @@ async def listar_rdp(
             "registros": registros,
             "limit": limit,
             "offset": offset,
-            "q": q or ""
+            "q": q or "",
+            "error": error, 
+            "success": success 
         }
     )
-
-
 
 
 
@@ -302,23 +309,90 @@ async def actualizar(session: SessionDep,
 
 
 @router.post("/borrar_poli/{registro_id}")
-async def eliminar(registro_id: int, session: SessionDep,
-                   user: UserTable = Depends(get_current_user_id)):
+async def eliminar(
+    registro_id: int,
+    session: SessionDep,
+    user: UserTable = Depends(get_current_user_id)
+):
     check_roles(user=user)
-    registro = await delete_registro(session, registro_id)
+
+    registro = await get_registro(
+        session=session,
+        registro_id=registro_id
+    )
+
     if not registro:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Registro no encontrado")
-    return RedirectResponse("/tabla-poligraf/rdp",status_code=status.HTTP_303_SEE_OTHER)
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Registro no encontrado"
+        )
+
+    if not await puede_eliminar_rdp(
+        session=session,
+        registro_id=registro_id
+    ):
+        return RedirectResponse(
+            url="/tabla-poligraf/lista_rdp?error=auditoria",
+            status_code=status.HTTP_303_SEE_OTHER
+        )
+
+    await delete_registro(
+        session=session,
+        registro_id=registro_id
+    )
+
+    if not registro:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Registro no encontrado"
+        )
+
+    return RedirectResponse(
+        url="/tabla-poligraf/lista_rdp?success=eliminado",
+        status_code=status.HTTP_303_SEE_OTHER
+    )
 
 
 @router.post("/borrar_poli_regional/{registro_id}")
 async def eliminar_regional(registro_id: int, session: SessionDep):
     require_role([Rol.qc])
-    registro = await delete_registro(session, registro_id)
-    if not registro:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Registro no encontrado")
-    return RedirectResponse("/tabla-poligraf/lista_rdp_regional_f",status_code=status.HTTP_303_SEE_OTHER)
 
+    registro = await get_registro(
+        session=session,
+        registro_id=registro_id
+    )
+
+
+    if not registro:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Registro no encontrado"
+        )
+
+    if not await puede_eliminar_rdp(
+        session=session,
+        registro_id=registro_id
+    ):
+        return RedirectResponse(
+            url="/tabla-poligraf/lista_rdp_regional_f?error=auditoria",
+            status_code=status.HTTP_303_SEE_OTHER
+        )
+
+    await delete_registro(
+        session=session,
+        registro_id=registro_id
+    )
+
+    if not registro:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Registro no encontrado"
+        )
+
+    return RedirectResponse(
+        url="/tabla-poligraf/lista_rdp_regional_f?success=eliminado",
+        status_code=status.HTTP_303_SEE_OTHER
+    )
 
 
 @router.get("/editar_rdp/{registro_id}", response_class=HTMLResponse)
@@ -502,6 +576,8 @@ def estado_o_descarga_job(
 async def listar_rdp_regional(
     request: Request,
     session: SessionDep,
+    error: str | None = None,
+    success: str | None = None,
     q: str | None = None,
     limit: int = 5,
     offset: int = 0,
@@ -526,6 +602,8 @@ async def listar_rdp_regional(
             "registros": registros,
             "limit": limit,
             "offset": offset,
-            "q": q or ""
+            "q": q or "",
+            "error":error,
+            "success":success
         }
     )

@@ -21,7 +21,8 @@ from app.routers import (
     formValidacion,
     inicio,
     unidades,
-    log_usuarios
+    log_usuarios,
+    powerbi_router
 )
 from db import engine
 from models import Rol, UserTable
@@ -108,3 +109,4 @@ app.include_router(buscador_csv.router)
 app.include_router(formValidacion.router)
 app.include_router(cargamasiva.router)
 app.include_router(log_usuarios.router)
+app.include_router(powerbi_router.router)

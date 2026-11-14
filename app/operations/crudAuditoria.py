@@ -67,3 +67,25 @@ async def get_registros_rdp(
     return session.exec(query).all()
 
 
+async def puede_eliminar_rdp(
+    session: SessionDep,
+    registro_id: int
+) -> bool:
+    auditoria = session.exec(
+        select(RDPAuditoria)
+        .where(RDPAuditoria.rdp_id == registro_id)
+    ).first()
+
+    return auditoria is None
+
+
+async def tiene_auditorias(
+    session: SessionDep,
+    registro_id: int
+) -> bool:
+    auditoria = session.exec(
+        select(RDPAuditoria)
+        .where(RDPAuditoria.rdp_id == registro_id)
+    ).first()
+
+    return auditoria is not None

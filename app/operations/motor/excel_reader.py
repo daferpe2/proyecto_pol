@@ -38,6 +38,7 @@ class ExcelReader:
             row_dict = dict(zip(headers, row))
             rows.append(row_dict)
 
+
         # Validar que existan filas
         if not rows:
             raise EmptyExcelError("El archivo Excel no contiene filas")

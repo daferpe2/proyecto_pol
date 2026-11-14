@@ -54,7 +54,7 @@ class UsuarioCreate(Usuario):
 class UsuarioUpdate(Usuario):
     nombre_apellido: str | None = None
     email: EmailStr | None = None
-    rol: Rol | None = None
+    rol: str | None = None
     activo: bool | None = True
     codigo: str | None = None
     password: str | None = None
@@ -211,12 +211,14 @@ class PdpPoligrafistas(SQLModel):
 
 class PdpPoligrafistasTabla(PdpPoligrafistas, table=True):
     id: int | None = Field(default=None, primary_key=True)
-    fecha_registro: datetime = Field(default_factory=datetime.now)
+
+    fecha_registro: datetime = Field(
+        default_factory=lambda: datetime.now(UTC)
+    )
+
     fecha_act: date | None = Field(default=None)
     usuario: int | None = Field(default=None, foreign_key="usertable.id")
     estado: EstadosValidacion = Field(default=EstadosValidacion.PENDIENTE)
-
-
 
 
 
@@ -303,10 +305,12 @@ class BuscadorJob(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     usuario: str
     estado: JobEstado = Field(default=JobEstado.PENDIENTE)
-    fecha_creacion: datetime = Field(default_factory=datetime.now)
-    fecha_actualizacion: datetime = Field(default_factory=datetime.now)
+    fecha_creacion: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    fecha_actualizacion: datetime = Field(default_factory=lambda: datetime.now(UTC))
     ruta_archivo_resultado: str | None = None
     error_detalle: str | None = None
+
+
 
 # Modelos para validación
 
@@ -316,8 +320,8 @@ class RDPJob(SQLModel,table=True):
     id: int | None = Field(default=None, primary_key=True)
     usuario: str
     estado: JobEstado = Field(default=JobEstado.PENDIENTE)
-    fecha_creacion: datetime = Field(default_factory=datetime.now)
-    fecha_actualizacion: datetime = Field(default_factory=datetime.now)
+    fecha_creacion: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    fecha_actualizacion: datetime = Field(default_factory=lambda: datetime.now(UTC))
     ruta_archivo_resultado: str | None = None
     error_detalle: str | None = None
 
@@ -334,7 +338,7 @@ class RDPAuditoria(SQLModel,table=True):
     rdp_id: int | None = Field(default=None,foreign_key="pdppoligrafistastabla.id")
     auditor_id: int | None = Field(default=None,foreign_key="usertable.id")
     comentarios: str | None = Field(default=None)
-    fecha: datetime = Field(default_factory=datetime.now)
+    fecha: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 class RDPAuditoriaCreate(RDPAuditoria):
     rdp_id: int | None

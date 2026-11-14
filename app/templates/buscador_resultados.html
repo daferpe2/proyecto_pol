@@ -56,11 +56,23 @@
             </div>
 
             <button id="btn-descargar-rdp" style="display:none;">
-                Descargar archivo Excel SDP
+                Descargar archivo Excel RDP
             </button> 
         </section>
     </section>
 </div>
+
+<!-- MENSAJE SIN RESULTADOS -->
+{% if texto_busqueda and not resultados_esp and not resultados_rdp %}
+<div class="card" style="width: 1050px; margin-top:20px;">
+    <h3 style="color:#d9534f;">No se encontraron resultados</h3>
+    <p>
+        No existen registros asociados a la búsqueda:
+        <strong>{{ texto_busqueda }}</strong>
+    </p>
+</div>
+{% endif %}
+
 
 {% if resultados_esp %}
 <div class="card" style="width: 1020px; margin-top: 20px;">

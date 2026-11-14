@@ -4,6 +4,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from app.operations.autentiacion_funciones import get_current_user_id
+from app.operations.checkroles import check_roles
 from app.operations.motor.bulk_inserter import BulkInserter
 from app.operations.motor.excel_reader import ExcelReader
 from app.operations.motor.load_config import LoadConfig
@@ -47,8 +48,10 @@ async def cargar_excel(
     session: SessionDep,
     table_name: str,
     archivo: UploadFile = File(...),
-    usuario_id: int = 1  # ejemplo
+    user: UserTable = Depends(get_current_user_id)
 ):
+    check_roles(user)
+
     config = load_config.get_config(table_name)
 
     motor = LoadOrchestrator(
@@ -62,8 +65,8 @@ async def cargar_excel(
     contenido = await archivo.read()
 
     context = {
-        "usuario_id": usuario_id,
-        "lista_esp_id": usuario_id  # si aplica
+        "usuario_id": user.id,
+        "lista_esp_id": user.id
     }
 
     resultado = motor.run(
@@ -73,7 +76,12 @@ async def cargar_excel(
         session=session
     )
 
-    return resultado
+    return {
+        "success": True,
+        "tabla": table_name,
+        "archivo": archivo.filename,
+        **resultado
+    }
 
 
 
@@ -91,7 +99,7 @@ async def form_upload(
         "upload_form.html",
         {
             "request": request,
-            "title": "Resultados Obtenidos ESP",
+            "title": "Resultados Obtenidos ESP / RDP",
             "user": user
         }
     )

@@ -20,7 +20,7 @@ from fastapi.templating import Jinja2Templates
 
 from app.operations.autentiacion_funciones import get_current_user_id
 from app.operations.buscador_rdp_csv import procesar_excel_job
-from app.operations.checkroles import check_roles, require_role
+from app.operations.checkroles import check_roles, require_can_view, require_role
 from app.operations.crudAuditoria import (create_registro_auditoria,
                                           puede_eliminar_rdp,
                                           tiene_auditorias)
@@ -168,6 +168,9 @@ async def form_resultados_rdp(
 async def crear(data: EncryptedPayload, 
                 session: SessionDep,
                 user: UserTable = Depends(get_current_user_id)):
+
+    check_roles(user=user)
+    
     if not isinstance(user,UserTable):
         return RedirectResponse("/",status_code=status.HTTP_303_SEE_OTHER)
     aesgcm = AESGCM(AES_KEY)
@@ -180,6 +183,7 @@ async def crear(data: EncryptedPayload,
 
     fields = json.loads(decrypted_json)
 
+    fields["usuario"] = user.id
     
     fields["texto_busqueda"] = f"{fields["no_cedula"]} {fields['apellidos_nombres']}"
 
@@ -195,9 +199,12 @@ async def crear(data: EncryptedPayload,
 async def obtener(registro_id: int, session: SessionDep,
                   user: UserTable = Depends(get_current_user_id)):
 
+
     if not isinstance(user,UserTable):
         return RedirectResponse("/",status_code=status.HTTP_303_SEE_OTHER)
 
+    check_roles(user)
+    
     registro = await get_registro(session, registro_id)
     if not registro:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Registro no encontrado")
@@ -242,13 +249,13 @@ async def listar_rdp(
     )
 
 
-
 @router.post("/actualizacion_poli/{registro_id}")
 async def actualizar(session: SessionDep, 
                      registro_id: int, 
                      data: EncryptedPayload,
                      user: UserTable = Depends(get_current_user_id)):
-    
+
+    check_roles(user=user)
     if not isinstance(user,UserTable):
         return RedirectResponse("/",status_code=status.HTTP_302_FOUND)
     aesgcm = AESGCM(AES_KEY)
@@ -263,15 +270,20 @@ async def actualizar(session: SessionDep,
 
     decrypted_json = decrypted_bytes.decode("utf-8")
     fields = json.loads(decrypted_json)
-
+    fields["usuario"] = user.id
+    fields["regional"] = user.regional
+    fields["texto_busqueda"] = f"{fields['no_cedula']} {fields['apellidos_nombres']}"
     # 2. Convertir a modelo de update
     update_data = PdpPoligrafistasUpdate(**fields)
 
 
+    require_can_view(rdp=update_data,user=user)
 
     # 3. Obtener registro actual
     registro = await get_registro(session,registro_id)
 
+    if registro.regional != user.regional:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No tiene acceso a esta área")
 
     if not registro:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Registro no encontrado")
@@ -290,7 +302,7 @@ async def actualizar(session: SessionDep,
 
     # 5. Actualizar fecha_registro como fecha de modificación (tu opción B)
     registro.fecha_act = datetime.now(UTC)
-    registro.ain = update_data.ain
+    registro.usuario = user.id
 
 
     # 6. Guardar cambios
@@ -354,14 +366,19 @@ async def eliminar(
 
 
 @router.post("/borrar_poli_regional/{registro_id}")
-async def eliminar_regional(registro_id: int, session: SessionDep):
+async def eliminar_regional(registro_id: int, session: SessionDep,
+                            user: UserTable = Depends(get_current_user_id)):
     require_role([Rol.qc])
+
 
     registro = await get_registro(
         session=session,
         registro_id=registro_id
     )
 
+    if registro.regional != user.regional:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No tiene acceso a esta área")
+    
 
     if not registro:
         raise HTTPException(
@@ -407,11 +424,13 @@ async def editar_rdp(
     if not isinstance(user, UserTable):
         return RedirectResponse("/", status_code=status.HTTP_303_SEE_OTHER)
 
-    # check_roles(user=user) 
+    check_roles(user=user) 
 
     registro = await get_registro(session=session,registro_id=registro_id)
-
-
+    require_can_view(rdp=registro,user=user)
+    if registro.regional != user.regional:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No tiene acceso a esta área")
+ 
     if not registro:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Registro no encontrado")
 
@@ -437,11 +456,12 @@ async def editar_rdp_regional(
 
     require_role([Rol.qc])
 
-
     if not isinstance(user, UserTable):
         return RedirectResponse("/", status_code=status.HTTP_303_SEE_OTHER)
 
     registro = await get_registro(session=session,registro_id=registro_id)
+
+    require_can_view(rdp=registro,user=user)
 
     if user.regional != registro.regional:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No tiene acceso a esta área")
@@ -451,15 +471,13 @@ async def editar_rdp_regional(
 
 
     return templates.TemplateResponse(
-        "form_editar_rdp.html",
+        "form_editar_rdp_regional.html",
         {
             "request": request,
             "registro": registro,
             "user": user
-
         }
     )
-
 
 
 # Consultas Regionales

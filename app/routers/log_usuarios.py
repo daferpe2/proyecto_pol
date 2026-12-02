@@ -1,5 +1,6 @@
 import base64
 import json
+import re
 
 from fastapi import APIRouter, HTTPException, Request, Depends,status
 from fastapi.responses import HTMLResponse
@@ -27,12 +28,13 @@ async def usuario_create_form(request: Request,
                               user: UserTable = Depends(get_current_user_id)):
     if user is None:
         return RedirectResponse("/", status_code=status.HTTP_302_FOUND)
-
+    mensaje = None
     return templates.TemplateResponse(
         "usuario_create.html",
         {"request": request,
          "user":user,
-         "title":"Creación de Usuarios"}
+         "title":"Creación de Usuarios",
+         "mensaje":mensaje}
     )
 
 
@@ -62,8 +64,18 @@ async def create_usuario(
     decrypted_bytes = aesgcm.decrypt(iv, payload, None)
     decrypted_json = decrypted_bytes.decode("utf-8")
 
+    # patron para  contraseña
+
+    patron = r"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,}$"
+
     # Convertir JSON → dict
     fields = json.loads(decrypted_json)
+
+    if re.match(patron, fields["password"]):
+        mensaje_contr = "Contraseña válida"
+    else:
+        mensaje_contr = "Contraseña Invalida"
+
     fields["password"] = get_password_hass(fields["password"])
 
     # Convertir dict → modelo Pydantic
@@ -72,7 +84,8 @@ async def create_usuario(
     # Insertar en BD
     create_db = await create_registro(data=usuario_obj, session=db)
 
-    return {"mensaje":"Usuario Creado"}
+    return {"mensaje":"Usuario Creado",
+            "mensaje_contr":mensaje_contr}
 
 
 @router.get("/editar_usuario/{id}")
@@ -91,7 +104,7 @@ async def get_update_resultados_esp(
 
     if not resultado:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Registro no encontrado")
-    print(resultado)
+    mensaje = None
     return templates.TemplateResponse(
         "usuario_update.html",
         {
@@ -99,6 +112,7 @@ async def get_update_resultados_esp(
             "request": request,
             "modo": "update",
             "registro": resultado,
+            "mensaje":mensaje
         },
     )
 
@@ -110,6 +124,8 @@ async def post_update_usuarios(
     session: SessionDep,
     user: UserTable = Depends(get_current_user_id)
 ):
+    check_roles(user=user)
+
     if not isinstance(user, UserTable):
         return RedirectResponse("/", status_code=status.HTTP_302_FOUND)
 
@@ -126,9 +142,11 @@ async def post_update_usuarios(
     decrypted_json = decrypted_bytes.decode("utf-8")
     fields = json.loads(decrypted_json)
 
+    patron = r"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,}$"
     # Manejo correcto del password
-    if fields.get("password"):
+    if fields.get("password") and re.match(patron, fields["password"]):
         fields["password"] = get_password_hass(fields["password"])
+
     else:
         fields.pop("password", None)
 

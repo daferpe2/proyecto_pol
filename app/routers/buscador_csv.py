@@ -53,6 +53,7 @@ def estado_o_descarga_job(
     user = Depends(get_current_user_id),
     descargar: bool = False,
 ):
+    check_roles(user)
     job = db.get(BuscadorJob, job_id)
     if not job:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job no encontrado")

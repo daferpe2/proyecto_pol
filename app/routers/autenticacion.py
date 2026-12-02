@@ -41,6 +41,8 @@ router.mount("/app/static/css",StaticFiles(directory="app/static/css"))
 templates = Jinja2Templates(directory="app/templates")
 
 
+
+
 @router.get("/",response_class=HTMLResponse)
 async def auth_fomr(request:Request):
     return templates.TemplateResponse("formulario_ingreso.html",{"request":request})

@@ -49,9 +49,10 @@
         </label>
 
         <label>Password
-          <input type="password" name="password">
+          <input type="password" name="password" id="password"
+          pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,}$">
         </label>
-
+        <ul id="errores" style="color:red;"></ul>
       </div>
     </div>
 
@@ -93,6 +94,7 @@
 </div>
 
 <script type="module" src="/app/static/js/form_update_user.js"></script>
+<script src="/app/static/js/validacion_contr.js"></script>
 
 <script>
   const accordions = document.querySelectorAll(".accordion-btn");

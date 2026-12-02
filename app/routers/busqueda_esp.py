@@ -11,11 +11,12 @@ from sqlmodel import select
 from app.operations.access_token import access_token_m
 from app.operations.autentiacion_funciones import get_current_user_id
 from app.operations.busqueda import busqueda_esp, busqueda_rdp
-from app.operations.checkroles import check_roles
+from app.operations.checkroles import check_roles, require_role
 from app.operations.informe_depec import InformeDEPEC, InformeRDP
 from db import SessionDep
 from models import (
     PdpPoligrafistasTabla,
+    Rol,
     TablaBaseEspF,
     UserTable,
 )
@@ -55,7 +56,7 @@ async def ejecutar_busqueda(
 ):
     access_token_m(access_token)
 
-    check_roles(user=user)
+    require_role([Rol.analista,Rol.jefe,Rol.qc,Rol.qc_s,Rol.super_admin,Rol.coordinador])
 
     resultados_rdp = await busqueda_rdp(
         db=db,

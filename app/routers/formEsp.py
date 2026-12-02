@@ -58,7 +58,7 @@ async def form_resultados_esp(
 async def create_esp(session: SessionDep,
                      data: EncryptedPayload,
                      user: UserTable = Depends(get_current_user_id)):
-
+    check_roles(user=user)
     if not isinstance(user, UserTable):
         return RedirectResponse("/",status_code=status.HTTP_303_SEE_OTHER)
 
@@ -71,6 +71,7 @@ async def create_esp(session: SessionDep,
     decrypted_json = decrypted_bytes.decode("utf-8")
 
     fields = json.loads(decrypted_json)
+    fields["lista_esp_id"] = user.id
     objs = CreacionEsp(**fields)
     create_db = await create_registro(data=objs, session=session)
     return create_db
@@ -125,10 +126,11 @@ async def listar(request:Request,
 async def actualizar(session: SessionDep, registro_id: int, data: TablaBaseEspUpdate,
                      user: UserTable = Depends(get_current_user_id)):
     
+    check_roles(user=user)
+
     if not isinstance(user,UserTable):
         return RedirectResponse("/",status_code=status.HTTP_302_FOUND)
 
-    # check_roles(user)
     
     registro = await update_registro(session, registro_id, data)
     if not registro:
@@ -143,7 +145,7 @@ async def eliminar(registro_id: int, session: SessionDep,
     if not isinstance(user,UserTable):
         return RedirectResponse("/",status_code=status.HTTP_302_FOUND)
     
-    # check_roles(user) 
+    check_roles(user) 
     
     registro = await get_registro(session,registro_id)
 
@@ -211,8 +213,8 @@ async def get_update_resultados_esp(
     
     resultado = await get_registro(session,id)
 
-    # if resultado.regional != user.regional:
-    #     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Registro no encontrado")
+    if resultado.regional != user.regional:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No tiene acceso a esta área")
 
     if not resultado:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Registro no encontrado")
@@ -235,6 +237,7 @@ async def post_update_resultados_esp(
     session: SessionDep,
     user: UserTable = Depends(get_current_user_id)
 ):
+    check_roles(user=user)
     if not isinstance(user,UserTable):
         return RedirectResponse("/",status_code=status.HTTP_302_FOUND)
     # 1. Descifrar payload
@@ -246,11 +249,11 @@ async def post_update_resultados_esp(
     try:
         decrypted_bytes = aesgcm.decrypt(iv, payload, None)
     except Exception:
-        raise HTTPException(status_code=400, detail="Error al descifrar datos")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Error al descifrar datos")
 
     decrypted_json = decrypted_bytes.decode("utf-8")
     fields = json.loads(decrypted_json)
-
+    fields["lista_esp_id"] = user.id
     fields["texto_busqueda"] = f"{fields['no_cedula']} {fields['apellidos_nombre']}"
 
     # 2. Convertir a modelo de update

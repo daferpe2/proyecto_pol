@@ -92,6 +92,8 @@ async def form_upload(
     user: UserTable = Depends(get_current_user_id)
 ):
 
+    check_roles(user
+                )
     if user is None:
         return RedirectResponse("/", status_code=status.HTTP_302_FOUND)
 

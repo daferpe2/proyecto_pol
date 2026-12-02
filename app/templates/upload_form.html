@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% block content %}
 
+{% if user.rol in ["ANALISTA","COORDINADOR","QC","QC_S","SUPER_ADMIN"] %}
+
 <!-- <html>
 <head>
     <title>Carga Masiva</title>
@@ -118,5 +120,6 @@
 </body>
 </html>
 
+{% endif %}
 
 {% endblock %}

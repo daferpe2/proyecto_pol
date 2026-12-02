@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% block content %}
 
+{% if user.rol in ["ANALISTA","COORDINADOR","QC","QC_S","SUPER_ADMIN"] %}
+
 <div class="card" style="width: 1050px;">
     <h2>Buscador de Resultados</h2>
 
@@ -75,7 +77,7 @@
 
 
 {% if resultados_esp %}
-<div class="card" style="width: 1020px; margin-top: 20px;">
+<div class="card" style="width: 1050px; margin-top: 20px;">
     <h3>Resultados ESP encontrados</h3>
 <div class="card" style="width: auto;">
     <h3>Resultados encontrados</h3>
@@ -164,5 +166,7 @@
 
 <script src="/app/static/js/buscador_cvs_unificado.js"></script>
 
+
+{% endif %}
 
 {% endblock %}

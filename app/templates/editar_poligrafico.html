@@ -2,6 +2,9 @@
 
 {% block content %}
 
+{% if user.rol in ["ANALISTA","COORDINADOR","QC","QC_S","SUPER_ADMIN"] %}
+
+
 <div class="content">
 <form id="form-resultados-esp" class="form-container">
 
@@ -164,7 +167,7 @@
 
 <script type="module" src="/app/static/js/formupdate.js"></script>
 
-
+{% endif %}
 
 
 {% endblock %}

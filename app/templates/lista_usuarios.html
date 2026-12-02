@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% block content %}
 
+{% if user.rol in ["ANALISTA","COORDINADOR","QC","QC_S","SUPER_ADMIN"] %}
+
+
 <div class="container mt-4">
 
     <h2 class="mb-4">Listado de Usuarios</h2>
@@ -71,5 +74,7 @@
     </div>
 
 </div>
+
+{% endif %}
 
 {% endblock %}
